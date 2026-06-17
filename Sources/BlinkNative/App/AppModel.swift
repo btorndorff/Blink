@@ -20,6 +20,7 @@ final class AppModel: ObservableObject {
   let settingsStore: AppSettingsStore
   let scheduler: BreakScheduler
 
+  private let environment: AppEnvironment
   private let client: AnkiConnectClient
   private let retryQueue: ReviewRetryQueue
   private let bundleService: AnkiBundleService
@@ -30,13 +31,19 @@ final class AppModel: ObservableObject {
   private var unavailableNotificationLastShownAt: Date?
   private var endingBreak = false
 
-  init() {
-    settingsStore = AppSettingsStore()
+  init(environment: AppEnvironment = AppEnvironment()) {
+    self.environment = environment
+    settingsStore = AppSettingsStore(
+      defaults: environment.settingsDefaults,
+      initialSettings: environment.initialSettings,
+      reset: environment.resetStateOnLaunch
+    )
     scheduler = BreakScheduler()
-    client = AnkiConnectClient()
+    client = AnkiConnectClient(endpoint: environment.ankiEndpoint)
 
-    let queueURL = (try? ReviewRetryQueue.defaultFileURL()) ??
-      FileManager.default.temporaryDirectory.appendingPathComponent("blink-native-anki-review-queue.json")
+    let queueURL =
+      environment.retryQueueURL ?? (try? ReviewRetryQueue.defaultFileURL())
+      ?? FileManager.default.temporaryDirectory.appendingPathComponent("blink-native-anki-review-queue.json")
     retryQueue = ReviewRetryQueue(fileURL: queueURL)
     bundleService = AnkiBundleService(client: client, retryQueue: retryQueue)
 
@@ -296,7 +303,9 @@ final class AppModel: ObservableObject {
     breakStartedAt = startedAt
     breakEndsAt = startedAt.addingTimeInterval(TimeInterval(duration))
     scheduler.enterBreak(durationSeconds: duration, now: startedAt)
-    breakWindowController.show(model: self)
+    if !environment.disableBreakWindows {
+      breakWindowController.show(model: self)
+    }
   }
 
   private func preparePendingBundle() async {
@@ -337,6 +346,8 @@ final class AppModel: ObservableObject {
   }
 
   private func showBreakNotification() {
+    guard !environment.disableNotifications else { return }
+
     let content = UNMutableNotificationContent()
     content.title = "Blink break soon"
     content.body = "Your Anki review break is about to start."
@@ -350,8 +361,11 @@ final class AppModel: ObservableObject {
   }
 
   private func maybeNotifyAnkiUnavailable() {
+    guard !environment.disableNotifications else { return }
+
     if let unavailableNotificationLastShownAt,
-       Date().timeIntervalSince(unavailableNotificationLastShownAt) < 10 * 60 {
+      Date().timeIntervalSince(unavailableNotificationLastShownAt) < 10 * 60
+    {
       return
     }
 

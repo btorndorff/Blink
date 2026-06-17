@@ -53,20 +53,21 @@ func jsonResponse(_ object: Any, status: Int = 200) throws -> (HTTPURLResponse, 
 }
 
 func requestBody(_ request: URLRequest) -> [String: Any] {
-  let data = request.httpBodyStream.flatMap { stream -> Data? in
-    stream.open()
-    defer { stream.close() }
-    var data = Data()
-    let bufferSize = 1024
-    let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
-    defer { buffer.deallocate() }
-    while stream.hasBytesAvailable {
-      let count = stream.read(buffer, maxLength: bufferSize)
-      if count <= 0 { break }
-      data.append(buffer, count: count)
-    }
-    return data
-  } ?? request.httpBody ?? Data()
+  let data =
+    request.httpBodyStream.flatMap { stream -> Data? in
+      stream.open()
+      defer { stream.close() }
+      var data = Data()
+      let bufferSize = 1024
+      let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
+      defer { buffer.deallocate() }
+      while stream.hasBytesAvailable {
+        let count = stream.read(buffer, maxLength: bufferSize)
+        if count <= 0 { break }
+        data.append(buffer, count: count)
+      }
+      return data
+    } ?? request.httpBody ?? Data()
 
   return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
 }

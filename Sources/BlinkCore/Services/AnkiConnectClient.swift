@@ -224,7 +224,8 @@ public actor AnkiConnectClient {
     do {
       let (data, response) = try await session.data(for: request)
       guard let http = response as? HTTPURLResponse,
-            (200..<300).contains(http.statusCode) else {
+        (200..<300).contains(http.statusCode)
+      else {
         let status = (response as? HTTPURLResponse)?.statusCode ?? -1
         throw AnkiConnectError.unavailable("HTTP \(status)")
       }
@@ -274,8 +275,9 @@ public actor AnkiConnectClient {
 
     for match in matches.reversed() {
       guard let fullRange = Range(match.range, in: html),
-            let outputRange = Range(match.range, in: output),
-            let src = html.capture(2, in: match) else {
+        let outputRange = Range(match.range, in: output),
+        let src = html.capture(2, in: match)
+      else {
         continue
       }
       guard !src.hasPrefix("data:"), !src.hasPrefix("http://"), !src.hasPrefix("https://") else {
@@ -306,14 +308,16 @@ public actor AnkiConnectClient {
     let questionPlayCount = html.matches(pattern: #"\[anki:play:q:\d+\]"#).count
     let withAnkiPlay = html.replacingMatches(pattern: ankiPlayPattern) { match, _ in
       guard let side = html.capture(1, in: match),
-            let indexText = html.capture(2, in: match),
-            let index = Int(indexText) else {
+        let indexText = html.capture(2, in: match),
+        let index = Int(indexText)
+      else {
         return ""
       }
       let offset = side == "a" ? questionPlayCount : 0
       let soundIndex = offset + index
       guard fieldSounds.indices.contains(soundIndex),
-            let src = audioMap[fieldSounds[soundIndex]] else {
+        let src = audioMap[fieldSounds[soundIndex]]
+      else {
         return ""
       }
       return audioElement(src: src)
@@ -321,7 +325,8 @@ public actor AnkiConnectClient {
 
     return withAnkiPlay.replacingMatches(pattern: soundTagPattern) { match, _ in
       guard let name = withAnkiPlay.capture(1, in: match),
-            let src = audioMap[name] else {
+        let src = audioMap[name]
+      else {
         return ""
       }
       return audioElement(src: src)

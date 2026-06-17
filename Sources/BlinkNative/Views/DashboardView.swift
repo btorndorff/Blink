@@ -9,6 +9,7 @@ struct DashboardView: View {
         Image(systemName: model.menuBarSystemImage)
           .font(.system(size: 32))
           .foregroundStyle(.tint)
+          .accessibilityIdentifier("blink.dashboard.statusIcon")
 
         VStack(alignment: .leading, spacing: 4) {
           Text("Blink")
@@ -35,18 +36,21 @@ struct DashboardView: View {
           Label("Start Break", systemImage: "play.fill")
         }
         .buttonStyle(.borderedProminent)
+        .accessibilityIdentifier("blink.dashboard.startBreak")
 
         Button {
           model.openSettings()
         } label: {
           Label("Settings", systemImage: "gearshape")
         }
+        .accessibilityIdentifier("blink.dashboard.settings")
 
         Button {
           Task { await model.refreshDecks() }
         } label: {
           Label("Refresh", systemImage: "arrow.clockwise")
         }
+        .accessibilityIdentifier("blink.dashboard.refreshDecks")
       }
 
       Text("The menu-bar item is still available for quick pause, start, and settings actions.")

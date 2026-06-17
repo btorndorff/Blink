@@ -89,14 +89,16 @@ struct BlinkCoreChecks {
         switch body["action"] as? String {
         case "cardsInfo":
           return try jsonResponse([
-            "result": [[
-              "cardId": 42,
-              "question": #"<p>Q</p><img src="pic.png"> [sound:a.mp3] [anki:tts en_US:Hello]"#,
-              "answer": "<p>A</p>",
-              "css": ".card { color: red; }",
-              "fields": [:]
-            ]],
-            "error": NSNull()
+            "result": [
+              [
+                "cardId": 42,
+                "question": #"<p>Q</p><img src="pic.png"> [sound:a.mp3] [anki:tts en_US:Hello]"#,
+                "answer": "<p>A</p>",
+                "css": ".card { color: red; }",
+                "fields": [:],
+              ]
+            ],
+            "error": NSNull(),
           ])
         case "retrieveMediaFile":
           return try jsonResponse(["result": "BASE64DATA", "error": NSNull()])
@@ -203,7 +205,7 @@ struct BlinkCoreChecks {
       try await MainActor.run {
         let session = ReviewSession(cards: [
           AnkiPreparedCard(cardId: 1, question: "Q1", answer: "A1", css: ""),
-          AnkiPreparedCard(cardId: 2, question: "Q2", answer: "A2", css: "")
+          AnkiPreparedCard(cardId: 2, question: "Q2", answer: "A2", css: ""),
         ])
         try expect(session.phase == .question, "Initial phase should be question")
         session.showAnswer()

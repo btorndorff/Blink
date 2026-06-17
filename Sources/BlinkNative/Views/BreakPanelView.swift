@@ -19,5 +19,6 @@ struct BreakPanelView: View {
       }
     }
     .focusable()
+    .accessibilityIdentifier(isPrimary ? "blink.break.primaryPanel" : "blink.break.secondaryPanel")
   }
 }

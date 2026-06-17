@@ -9,12 +9,14 @@ struct SettingsView: View {
       Form {
         Section("Schedule") {
           Toggle("Enable Blink breaks", isOn: binding(\.isEnabled))
+            .accessibilityIdentifier("blink.settings.enableBreaks")
 
           Stepper(
             "Break every \(settings.breakIntervalMinutes) minutes",
             value: intBinding(\.breakIntervalMinutes, range: 1...240),
             in: 1...240
           )
+          .accessibilityIdentifier("blink.settings.breakInterval")
 
           Stepper(
             "Notify \(settings.notificationLeadSeconds) seconds before",
@@ -22,16 +24,19 @@ struct SettingsView: View {
             in: 0...300,
             step: 5
           )
+          .accessibilityIdentifier("blink.settings.notificationLead")
 
           Stepper(
             "Snooze for \(settings.snoozeMinutes) minutes",
             value: intBinding(\.snoozeMinutes, range: 1...60),
             in: 1...60
           )
+          .accessibilityIdentifier("blink.settings.snooze")
         }
 
         Section("Mac") {
           Toggle("Start at login", isOn: binding(\.startAtLogin))
+            .accessibilityIdentifier("blink.settings.startAtLogin")
           Text("Start at login requires a bundled, signed app build.")
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -52,17 +57,21 @@ struct SettingsView: View {
               Text(settings.selectedDeck).tag(settings.selectedDeck)
             }
           }
+          .accessibilityIdentifier("blink.settings.deckPicker")
 
           HStack {
             Button("Refresh Decks") {
               Task { await model.refreshDecks() }
             }
+            .accessibilityIdentifier("blink.settings.refreshDecks")
             Button("Test Connection") {
               Task { await model.testConnection() }
             }
+            .accessibilityIdentifier("blink.settings.testConnection")
             Button("Open Anki") {
               model.openAnki()
             }
+            .accessibilityIdentifier("blink.settings.openAnki")
           }
 
           Text(model.connectionStatus)
@@ -76,6 +85,7 @@ struct SettingsView: View {
             value: intBinding(\.cardsPerBreak, range: 1...10),
             in: 1...10
           )
+          .accessibilityIdentifier("blink.settings.cardsPerBreak")
 
           Stepper(
             "Max break duration: \(settings.maxBreakDurationSeconds) seconds",
@@ -83,12 +93,14 @@ struct SettingsView: View {
             in: 30...600,
             step: 15
           )
+          .accessibilityIdentifier("blink.settings.maxBreakDuration")
 
           Picker("When no cards are due", selection: fallbackBinding) {
             ForEach(FallbackMode.allCases) { mode in
               Text(mode.title).tag(mode)
             }
           }
+          .accessibilityIdentifier("blink.settings.fallbackMode")
         }
       }
       .tabItem {

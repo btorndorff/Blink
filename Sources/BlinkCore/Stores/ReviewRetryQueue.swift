@@ -33,7 +33,8 @@ public actor ReviewRetryQueue {
       appropriateFor: nil,
       create: true
     )
-    return base
+    return
+      base
       .appendingPathComponent("BlinkNative", isDirectory: true)
       .appendingPathComponent("anki-review-queue.json")
   }
@@ -76,7 +77,8 @@ public actor ReviewRetryQueue {
 
   private static func loadEntries(from fileURL: URL, decoder: JSONDecoder) -> [QueuedReviewAnswer] {
     guard let data = try? Data(contentsOf: fileURL),
-          let decoded = try? decoder.decode([QueuedReviewAnswer].self, from: data) else {
+      let decoded = try? decoder.decode([QueuedReviewAnswer].self, from: data)
+    else {
       return []
     }
     return decoded

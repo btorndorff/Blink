@@ -40,7 +40,8 @@ public final class BreakScheduler: ObservableObject {
     invalidateTimer()
     state = .paused(resumeAt: resumeAt)
     guard let resumeAt else { return }
-    timer = Timer.scheduledTimer(withTimeInterval: max(0.1, resumeAt.timeIntervalSinceNow), repeats: false) { [weak self] _ in
+    timer = Timer.scheduledTimer(withTimeInterval: max(0.1, resumeAt.timeIntervalSinceNow), repeats: false) {
+      [weak self] _ in
       Task { @MainActor in
         self?.onBreakDue?()
       }

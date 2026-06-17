@@ -17,6 +17,7 @@ struct AnkiReviewView: View {
         if let card = session.currentCard {
           CardWebView(html: CardHTMLBuilder.html(for: card, phase: session.phase))
             .clipShape(RoundedRectangle(cornerRadius: 8))
+            .accessibilityIdentifier("blink.break.cardWebView")
         } else {
           doneView
         }
@@ -57,6 +58,7 @@ struct AnkiReviewView: View {
         }
         .keyboardShortcut(.space, modifiers: [])
         .buttonStyle(.borderedProminent)
+        .accessibilityIdentifier("blink.break.showAnswer")
       } else if session.phase == .answer {
         ratingButton("Again", systemImage: "arrow.counterclockwise", ease: 1, key: "1")
         ratingButton("Hard", systemImage: "minus.circle", ease: 2, key: "2")
@@ -67,6 +69,7 @@ struct AnkiReviewView: View {
           Task { await model.endBreak(completedNaturally: true) }
         }
         .buttonStyle(.borderedProminent)
+        .accessibilityIdentifier("blink.break.done")
       }
 
       Divider()
@@ -77,12 +80,14 @@ struct AnkiReviewView: View {
       } label: {
         Label("Snooze", systemImage: "clock")
       }
+      .accessibilityIdentifier("blink.break.snooze")
 
       Button(role: .destructive) {
         Task { await model.endBreak() }
       } label: {
         Label("End", systemImage: "xmark")
       }
+      .accessibilityIdentifier("blink.break.end")
     }
     .controlSize(.large)
   }
@@ -106,5 +111,6 @@ struct AnkiReviewView: View {
       Label(title, systemImage: systemImage)
     }
     .keyboardShortcut(key, modifiers: [])
+    .accessibilityIdentifier("blink.break.rate.\(ease)")
   }
 }

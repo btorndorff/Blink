@@ -34,7 +34,7 @@ final class BreakWindowController {
         .canJoinAllSpaces,
         .fullScreenAuxiliary,
         .stationary,
-        .ignoresCycle
+        .ignoresCycle,
       ]
       panel.ignoresMouseEvents = !isPrimary
       panel.contentView = NSHostingView(
@@ -57,7 +57,8 @@ final class BreakWindowController {
         return nil
       }
       if let characters = event.charactersIgnoringModifiers,
-         ["1", "2", "3", "4"].contains(characters) {
+        ["1", "2", "3", "4"].contains(characters)
+      {
         model.handleKey(characters)
         return nil
       }
@@ -72,7 +73,9 @@ final class BreakWindowController {
       NSEvent.removeMonitor(keyMonitor)
       self.keyMonitor = nil
     }
-    windows.forEach { $0.close() }
+    for window in windows {
+      window.close()
+    }
     windows.removeAll()
   }
 }

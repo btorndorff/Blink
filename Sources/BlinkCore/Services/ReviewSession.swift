@@ -44,7 +44,8 @@ public final class ReviewSession: ObservableObject {
   @discardableResult
   public func rateCurrent(ease: Int) -> ReviewAnswer? {
     guard phase == .answer,
-          let card = currentCard else {
+      let card = currentCard
+    else {
       return nil
     }
 

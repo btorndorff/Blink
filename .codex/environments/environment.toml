@@ -9,3 +9,13 @@ script = ""
 name = "Run"
 icon = "run"
 command = "./script/build_and_run.sh"
+
+[[actions]]
+name = "Check"
+icon = "check"
+command = "./script/check.sh"
+
+[[actions]]
+name = "Smoke"
+icon = "eye"
+command = "./script/smoke_app.sh"

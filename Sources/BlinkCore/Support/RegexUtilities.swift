@@ -17,7 +17,8 @@ extension String {
 
     for match in matches.reversed() {
       guard let wholeRange = Range(match.range, in: original),
-            let resultRange = Range(match.range, in: result) else {
+        let resultRange = Range(match.range, in: result)
+      else {
         continue
       }
       result.replaceSubrange(resultRange, with: replacement(match, String(original[wholeRange])))
@@ -35,7 +36,8 @@ extension String {
 
   func capture(_ index: Int, in match: NSTextCheckingResult) -> String? {
     guard index < match.numberOfRanges,
-          let range = Range(match.range(at: index), in: self) else {
+      let range = Range(match.range(at: index), in: self)
+    else {
       return nil
     }
     return String(self[range])

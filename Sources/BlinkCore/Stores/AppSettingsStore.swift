@@ -3,6 +3,8 @@ import Foundation
 
 @MainActor
 public final class AppSettingsStore: ObservableObject {
+  public static let storageKey = "BlinkNative.AppSettings"
+
   @Published public private(set) var settings: AppSettingsSnapshot {
     didSet {
       persist(settings)
@@ -10,14 +12,26 @@ public final class AppSettingsStore: ObservableObject {
   }
 
   private let defaults: UserDefaults
-  private let key = "BlinkNative.AppSettings"
   private let encoder = JSONEncoder()
   private let decoder = JSONDecoder()
 
-  public init(defaults: UserDefaults = .standard) {
+  public init(
+    defaults: UserDefaults = .standard,
+    initialSettings: AppSettingsSnapshot? = nil,
+    reset: Bool = false
+  ) {
     self.defaults = defaults
-    if let data = defaults.data(forKey: key),
-       let decoded = try? decoder.decode(AppSettingsSnapshot.self, from: data) {
+
+    if reset {
+      defaults.removeObject(forKey: Self.storageKey)
+    }
+
+    if let initialSettings {
+      self.settings = initialSettings
+      persist(initialSettings)
+    } else if let data = defaults.data(forKey: Self.storageKey),
+      let decoded = try? decoder.decode(AppSettingsSnapshot.self, from: data)
+    {
       self.settings = decoded
     } else {
       self.settings = AppSettingsSnapshot()
@@ -36,6 +50,6 @@ public final class AppSettingsStore: ObservableObject {
 
   private func persist(_ settings: AppSettingsSnapshot) {
     guard let data = try? encoder.encode(settings) else { return }
-    defaults.set(data, forKey: key)
+    defaults.set(data, forKey: Self.storageKey)
   }
 }

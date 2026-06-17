@@ -1,0 +1,25 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches:
+      - trunk
+
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          swift --version
+          xcodebuild -version || true
+
+      - name: Check
+        run: ./script/check.sh
+
+      - name: Dead-code scan (optional)
+        run: ./script/dead_code.sh
+        continue-on-error: true

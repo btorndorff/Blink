@@ -15,6 +15,25 @@ APP_MACOS="$APP_CONTENTS/MacOS"
 APP_BINARY="$APP_MACOS/$APP_NAME"
 INFO_PLIST="$APP_CONTENTS/Info.plist"
 
+usage() {
+  cat >&2 <<USAGE
+usage: $0 [run|--bundle-only|--debug|--logs|--telemetry|--verify]
+
+Environment forwarded to the launched app:
+  BLINK_TEST_MODE
+  BLINK_ANKI_ENDPOINT
+  BLINK_TEST_DECK
+  BLINK_ENABLED
+  BLINK_RESET_TEST_STATE
+  BLINK_DISABLE_BREAK_WINDOWS
+  BLINK_DISABLE_NOTIFICATIONS
+  BLINK_BREAK_INTERVAL_MINUTES
+  BLINK_CARDS_PER_BREAK
+  BLINK_MAX_BREAK_SECONDS
+  BLINK_NOTIFICATION_LEAD_SECONDS
+USAGE
+}
+
 pkill -x "$APP_NAME" >/dev/null 2>&1 || true
 
 swift build --package-path "$PACKAGE_DIR"
@@ -52,13 +71,37 @@ cat >"$INFO_PLIST" <<PLIST
 </plist>
 PLIST
 
+OPEN_ENV_ARGS=()
+add_open_env() {
+  local name="$1"
+  if [[ -n "${!name-}" ]]; then
+    OPEN_ENV_ARGS+=(--env "$name=${!name}")
+  fi
+}
+
+add_open_env BLINK_TEST_MODE
+add_open_env BLINK_ANKI_ENDPOINT
+add_open_env BLINK_TEST_DECK
+add_open_env BLINK_ENABLED
+add_open_env BLINK_RESET_TEST_STATE
+add_open_env BLINK_DISABLE_BREAK_WINDOWS
+add_open_env BLINK_DISABLE_NOTIFICATIONS
+add_open_env BLINK_BREAK_INTERVAL_MINUTES
+add_open_env BLINK_CARDS_PER_BREAK
+add_open_env BLINK_MAX_BREAK_SECONDS
+add_open_env BLINK_NOTIFICATION_LEAD_SECONDS
+
 open_app() {
-  /usr/bin/open -n "$APP_BUNDLE"
+  /usr/bin/open -n "${OPEN_ENV_ARGS[@]}" "$APP_BUNDLE"
 }
 
 case "$MODE" in
   run)
     open_app
+    ;;
+  --bundle-only|bundle-only)
+    /usr/bin/plutil -lint "$INFO_PLIST" >/dev/null
+    echo "Built $APP_BUNDLE"
     ;;
   --debug|debug)
     lldb -- "$APP_BINARY"
@@ -73,11 +116,11 @@ case "$MODE" in
     ;;
   --verify|verify)
     open_app
-    sleep 1
+    sleep 2
     pgrep -x "$APP_NAME" >/dev/null
     ;;
   *)
-    echo "usage: $0 [run|--debug|--logs|--telemetry|--verify]" >&2
+    usage
     exit 2
     ;;
 esac

@@ -13,6 +13,7 @@ struct CardWebView: NSViewRepresentable {
     configuration.defaultWebpagePreferences.allowsContentJavaScript = true
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.setValue(false, forKey: "drawsBackground")
+    webView.setAccessibilityIdentifier("blink.web.card")
     return webView
   }
 

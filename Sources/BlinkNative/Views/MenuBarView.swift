@@ -21,19 +21,23 @@ struct MenuBarView: View {
         model.startBreakNow()
       }
       .keyboardShortcut("b")
+      .accessibilityIdentifier("blink.menu.startBreak")
 
       Button(isPaused ? "Resume" : "Pause") {
         model.pauseOrResume()
       }
       .keyboardShortcut("p")
+      .accessibilityIdentifier("blink.menu.pauseResume")
 
       Button("Refresh Decks") {
         Task { await model.refreshDecks() }
       }
+      .accessibilityIdentifier("blink.menu.refreshDecks")
 
       Button("Open Anki") {
         model.openAnki()
       }
+      .accessibilityIdentifier("blink.menu.openAnki")
 
       Divider()
 
@@ -41,11 +45,13 @@ struct MenuBarView: View {
         model.openSettings()
       }
       .keyboardShortcut(",", modifiers: .command)
+      .accessibilityIdentifier("blink.menu.settings")
 
       Button("Quit Blink") {
         model.quit()
       }
       .keyboardShortcut("q")
+      .accessibilityIdentifier("blink.menu.quit")
     }
     .padding(8)
     .frame(minWidth: 220, alignment: .leading)

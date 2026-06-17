@@ -34,16 +34,19 @@ struct EyeRestBreakView: View {
         } label: {
           Label("Snooze", systemImage: "clock")
         }
+        .accessibilityIdentifier("blink.break.eyeRest.snooze")
 
         Button(role: .destructive) {
           Task { await model.endBreak() }
         } label: {
           Label("End Break", systemImage: "xmark")
         }
+        .accessibilityIdentifier("blink.break.eyeRest.end")
       }
       .controlSize(.large)
     }
     .padding(40)
     .frame(maxWidth: 720)
+    .accessibilityIdentifier("blink.break.eyeRest")
   }
 }

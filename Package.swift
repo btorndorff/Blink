@@ -19,7 +19,7 @@ let package = Package(
     .executable(
       name: "BlinkCoreChecks",
       targets: ["BlinkCoreChecks"]
-    )
+    ),
   ],
   targets: [
     .target(
@@ -32,6 +32,6 @@ let package = Package(
     .executableTarget(
       name: "BlinkCoreChecks",
       dependencies: ["BlinkCore"]
-    )
+    ),
   ]
 )

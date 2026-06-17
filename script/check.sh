@@ -13,12 +13,21 @@ swift package --package-path "$ROOT_DIR" show-executables >/dev/null
 
 section "swift-format lint"
 if swift format --version >/dev/null 2>&1; then
-  swift format lint \
-    --configuration "$ROOT_DIR/.swift-format" \
-    --recursive \
-    --strict \
-    "$ROOT_DIR/Package.swift" \
-    "$ROOT_DIR/Sources"
+  if swift format dump-configuration --effective --configuration "$ROOT_DIR/.swift-format" >/dev/null 2>&1; then
+    swift format lint \
+      --configuration "$ROOT_DIR/.swift-format" \
+      --recursive \
+      --strict \
+      "$ROOT_DIR/Package.swift" \
+      "$ROOT_DIR/Sources"
+  else
+    echo "swift-format could not parse .swift-format with this toolchain; using defaults"
+    swift format lint \
+      --recursive \
+      --strict \
+      "$ROOT_DIR/Package.swift" \
+      "$ROOT_DIR/Sources"
+  fi
 else
   echo "swift format is unavailable; skipping formatting lint"
 fi

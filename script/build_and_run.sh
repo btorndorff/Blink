@@ -31,6 +31,7 @@ Environment forwarded to the launched app:
   BLINK_CARDS_PER_BREAK
   BLINK_MAX_BREAK_SECONDS
   BLINK_NOTIFICATION_LEAD_SECONDS
+  BLINK_AVOID_MEDIA_USE
 USAGE
 }
 
@@ -67,6 +68,10 @@ cat >"$INFO_PLIST" <<PLIST
   <string>$MIN_SYSTEM_VERSION</string>
   <key>NSPrincipalClass</key>
   <string>NSApplication</string>
+  <key>NSCameraUsageDescription</key>
+  <string>Blink checks whether your camera is already active so it can avoid interrupting meetings.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Blink checks whether your microphone is already active so it can avoid interrupting meetings.</string>
 </dict>
 </plist>
 PLIST
@@ -90,9 +95,14 @@ add_open_env BLINK_BREAK_INTERVAL_MINUTES
 add_open_env BLINK_CARDS_PER_BREAK
 add_open_env BLINK_MAX_BREAK_SECONDS
 add_open_env BLINK_NOTIFICATION_LEAD_SECONDS
+add_open_env BLINK_AVOID_MEDIA_USE
 
 open_app() {
-  /usr/bin/open -n "${OPEN_ENV_ARGS[@]}" "$APP_BUNDLE"
+  if ((${#OPEN_ENV_ARGS[@]} > 0)); then
+    /usr/bin/open -n "${OPEN_ENV_ARGS[@]}" "$APP_BUNDLE"
+  else
+    /usr/bin/open -n "$APP_BUNDLE"
+  fi
 }
 
 case "$MODE" in

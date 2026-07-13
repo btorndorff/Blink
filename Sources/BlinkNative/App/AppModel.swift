@@ -9,6 +9,17 @@ import UserNotifications
 final class AppModel: ObservableObject {
   @Published private(set) var decks: [String] = []
   @Published private(set) var connectionStatus = "Not checked"
+  @Published private(set) var isCheckingSetup = true
+  @Published private(set) var isAnkiInstalled = false
+  @Published private(set) var isAnkiRunning = false
+  @Published private(set) var isAnkiConnectAvailable = false
+  @Published private(set) var ankiConnectVersion: Int?
+  @Published private(set) var setupActionMessage: String?
+  @Published private(set) var mediaActivity = MeetingActivitySnapshot(
+    isCameraInUse: false,
+    isMicrophoneInUse: false
+  )
+  @Published private(set) var mediaDeferralMessage: String?
   @Published private(set) var isPreparingCards = false
   @Published private(set) var pendingBundle: AnkiCardBundle?
   @Published private(set) var activeBundle: AnkiCardBundle?
@@ -24,12 +35,17 @@ final class AppModel: ObservableObject {
   private let client: AnkiConnectClient
   private let retryQueue: ReviewRetryQueue
   private let bundleService: AnkiBundleService
+  private let ankiApplication = AnkiApplicationService()
+  private let meetingActivityMonitor = MeetingActivityMonitor()
   private let breakWindowController = BreakWindowController()
   private let settingsWindowController = SettingsWindowController()
   private var cancellables: Set<AnyCancellable> = []
   private var clockTimer: Timer?
+  private var setupTimer: Timer?
+  private var mediaActivityTimer: Timer?
   private var unavailableNotificationLastShownAt: Date?
   private var endingBreak = false
+  private var setupCheckInProgress = false
 
   init(environment: AppEnvironment = AppEnvironment()) {
     self.environment = environment
@@ -86,13 +102,21 @@ final class AppModel: ObservableObject {
       }
     }
 
-    if settingsStore.settings.isEnabled {
-      scheduler.start(settings: settingsStore.settings)
-      prewarmCards()
+    Task {
+      await refreshSetupStatus()
     }
 
-    Task {
-      await refreshDecks()
+    setupTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+      Task { @MainActor in
+        await self?.refreshSetupStatus()
+      }
+    }
+
+    refreshMediaActivity()
+    mediaActivityTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+      Task { @MainActor in
+        self?.refreshMediaActivity()
+      }
     }
   }
 
@@ -114,6 +138,14 @@ final class AppModel: ObservableObject {
   }
 
   var statusLine: String {
+    if let mediaDeferralMessage {
+      return mediaDeferralMessage
+    }
+
+    if settingsStore.settings.isEnabled, !isReadyForCardBreaks {
+      return "Setup required"
+    }
+
     switch scheduler.state {
     case .stopped:
       return "Stopped"
@@ -148,6 +180,17 @@ final class AppModel: ObservableObject {
     return "\(minutesPart):" + String(format: "%02d", secondsPart)
   }
 
+  var isSetupComplete: Bool {
+    isAnkiRunning && isAnkiConnectAvailable
+  }
+
+  var isReadyForCardBreaks: Bool {
+    isSetupComplete
+      && !settingsStore.settings.selectedDeck
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+        .isEmpty
+  }
+
   func updateSettings(_ transform: (inout AppSettingsSnapshot) -> Void) {
     let oldSettings = settingsStore.settings
     settingsStore.update(transform)
@@ -162,34 +205,43 @@ final class AppModel: ObservableObject {
       if case .inBreak = scheduler.state {
         return
       }
-      if newSettings.isEnabled {
-        scheduler.start(settings: newSettings)
-        prewarmCards()
-      } else {
-        scheduler.stop()
-      }
+      reconcileScheduling(restart: true)
     }
   }
 
   func refreshDecks() async {
-    do {
-      decks = try await client.getDecks()
-      connectionStatus = "Connected (\(decks.count) decks)"
-    } catch {
-      decks = []
-      connectionStatus = "Anki not reachable"
-    }
+    await refreshSetupStatus()
   }
 
   func testConnection() async {
     connectionStatus = "Checking..."
-    await refreshDecks()
+    await refreshSetupStatus()
   }
 
   func openAnki() {
-    Task {
-      _ = await client.guiDeckBrowser()
+    setupActionMessage = nil
+    guard ankiApplication.isInstalled else {
+      ankiApplication.openAnkiDownload()
+      return
     }
+
+    _ = ankiApplication.openAnki()
+    connectionStatus = "Waiting for Anki..."
+    Task {
+      for _ in 0..<15 {
+        try? await Task.sleep(nanoseconds: 1_000_000_000)
+        await refreshSetupStatus()
+        if isAnkiConnectAvailable {
+          return
+        }
+      }
+    }
+  }
+
+  func installAnkiConnect() {
+    setupActionMessage = "Add-on code \(AnkiApplicationService.addOnCode) copied"
+    ankiApplication.openAnkiConnectPage()
+    _ = ankiApplication.openAnki()
   }
 
   func openSettings() {
@@ -203,6 +255,10 @@ final class AppModel: ObservableObject {
   func pauseOrResume() {
     switch scheduler.state {
     case .paused:
+      guard isReadyForCardBreaks else {
+        reconcileScheduling()
+        return
+      }
       scheduler.resume(settings: settingsStore.settings)
       prewarmCards()
     default:
@@ -211,6 +267,11 @@ final class AppModel: ObservableObject {
   }
 
   func startBreakNow() {
+    guard isReadyForCardBreaks else {
+      setupActionMessage = "Complete Anki setup and choose a deck first"
+      return
+    }
+    mediaDeferralMessage = nil
     scheduler.startBreakNow()
   }
 
@@ -262,21 +323,89 @@ final class AppModel: ObservableObject {
     breakEndsAt = nil
     scheduler.completeBreak(settings: settingsStore.settings)
     pendingBundle = nil
-    prewarmCards()
+    reconcileScheduling()
     endingBreak = false
   }
 
   func prewarmCards() {
+    guard isReadyForCardBreaks else { return }
     Task {
       await preparePendingBundle()
+    }
+  }
+
+  private func refreshSetupStatus() async {
+    guard !setupCheckInProgress else { return }
+    setupCheckInProgress = true
+    isCheckingSetup = true
+
+    let installed = ankiApplication.isInstalled
+    let running = ankiApplication.isRunning
+
+    do {
+      let version = try await client.version()
+      isAnkiInstalled = installed || version >= 6
+      isAnkiRunning = running || version >= 6
+      isAnkiConnectAvailable = version >= 6
+      ankiConnectVersion = version
+      decks = try await client.getDecks()
+      connectionStatus = "Connected (\(decks.count) decks)"
+      setupActionMessage = nil
+    } catch {
+      isAnkiInstalled = installed
+      isAnkiRunning = running
+      isAnkiConnectAvailable = false
+      ankiConnectVersion = nil
+      decks = []
+      connectionStatus = running ? "AnkiConnect not responding" : "Open Anki to connect"
+    }
+
+    isCheckingSetup = false
+    setupCheckInProgress = false
+    reconcileScheduling()
+  }
+
+  private func refreshMediaActivity() {
+    let snapshot = meetingActivityMonitor.snapshot()
+    mediaActivity = snapshot
+    if !snapshot.isActive {
+      mediaDeferralMessage = nil
+    }
+  }
+
+  private func reconcileScheduling(restart: Bool = false) {
+    if case .inBreak = scheduler.state {
+      return
+    }
+
+    guard settingsStore.settings.isEnabled, isReadyForCardBreaks else {
+      scheduler.stop()
+      pendingBundle = nil
+      return
+    }
+
+    if restart {
+      scheduler.start(settings: settingsStore.settings)
+      prewarmCards()
+      return
+    }
+
+    if case .stopped = scheduler.state {
+      scheduler.start(settings: settingsStore.settings)
+      prewarmCards()
     }
   }
 
   private func beginBreak() async {
     guard activeBundle == nil else { return }
     let settings = settingsStore.settings
-    guard settings.isEnabled else {
+    guard settings.isEnabled, isReadyForCardBreaks else {
       scheduler.stop()
+      return
+    }
+
+    if shouldDeferBreakForMediaUse(settings: settings) {
+      deferBreakForMediaUse(settings: settings)
       return
     }
 
@@ -306,6 +435,18 @@ final class AppModel: ObservableObject {
     if !environment.disableBreakWindows {
       breakWindowController.show(model: self)
     }
+  }
+
+  private func shouldDeferBreakForMediaUse(settings: AppSettingsSnapshot) -> Bool {
+    guard settings.avoidBreaksDuringMediaUse else { return false }
+    refreshMediaActivity()
+    return mediaActivity.isActive
+  }
+
+  private func deferBreakForMediaUse(settings: AppSettingsSnapshot) {
+    mediaDeferralMessage = "\(mediaActivity.statusText), break deferred"
+    pendingBundle = nil
+    scheduler.snooze(settings: settings)
   }
 
   private func preparePendingBundle() async {
@@ -347,6 +488,9 @@ final class AppModel: ObservableObject {
 
   private func showBreakNotification() {
     guard !environment.disableNotifications else { return }
+    if shouldDeferBreakForMediaUse(settings: settingsStore.settings) {
+      return
+    }
 
     let content = UNMutableNotificationContent()
     content.title = "Blink break soon"

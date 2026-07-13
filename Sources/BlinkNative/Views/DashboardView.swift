@@ -4,7 +4,7 @@ struct DashboardView: View {
   @EnvironmentObject private var model: AppModel
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 18) {
+    VStack(alignment: .leading, spacing: 20) {
       HStack {
         Image(systemName: model.menuBarSystemImage)
           .font(.system(size: 32))
@@ -21,12 +21,27 @@ struct DashboardView: View {
         Spacer()
       }
 
-      if let deck = selectedDeck {
-        Label(deck, systemImage: "rectangle.stack")
-          .foregroundStyle(.secondary)
+      if !model.isSetupComplete {
+        AnkiSetupView()
       } else {
-        Label("Choose an Anki deck in Settings", systemImage: "rectangle.stack.badge.plus")
-          .foregroundStyle(.secondary)
+        HStack {
+          Label("Anki connected", systemImage: "checkmark.circle.fill")
+            .foregroundStyle(.green)
+
+          Spacer()
+
+          Text(model.connectionStatus)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+
+        if let deck = selectedDeck {
+          Label(deck, systemImage: "rectangle.stack")
+            .foregroundStyle(.secondary)
+        } else {
+          Label("Choose an Anki deck in Settings", systemImage: "rectangle.stack.badge.plus")
+            .foregroundStyle(.secondary)
+        }
       }
 
       HStack(spacing: 10) {
@@ -37,6 +52,7 @@ struct DashboardView: View {
         }
         .buttonStyle(.borderedProminent)
         .accessibilityIdentifier("blink.dashboard.startBreak")
+        .disabled(!model.isReadyForCardBreaks)
 
         Button {
           model.openSettings()
@@ -53,9 +69,11 @@ struct DashboardView: View {
         .accessibilityIdentifier("blink.dashboard.refreshDecks")
       }
 
-      Text("The menu-bar item is still available for quick pause, start, and settings actions.")
-        .font(.caption)
-        .foregroundStyle(.tertiary)
+      if model.isSetupComplete {
+        Text("The menu-bar item is still available for quick pause, start, and settings actions.")
+          .font(.caption)
+          .foregroundStyle(.tertiary)
+      }
     }
     .padding(24)
   }

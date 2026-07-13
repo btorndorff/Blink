@@ -30,6 +30,7 @@ public struct AppSettingsSnapshot: Codable, Equatable, Sendable {
   public var notificationLeadSeconds: Int
   public var snoozeMinutes: Int
   public var startAtLogin: Bool
+  public var avoidBreaksDuringMediaUse: Bool
 
   public init(
     isEnabled: Bool = true,
@@ -41,7 +42,8 @@ public struct AppSettingsSnapshot: Codable, Equatable, Sendable {
     idleResetMinutes: Int = 5,
     notificationLeadSeconds: Int = 30,
     snoozeMinutes: Int = 5,
-    startAtLogin: Bool = false
+    startAtLogin: Bool = false,
+    avoidBreaksDuringMediaUse: Bool = true
   ) {
     self.isEnabled = isEnabled
     self.selectedDeck = selectedDeck
@@ -53,6 +55,28 @@ public struct AppSettingsSnapshot: Codable, Equatable, Sendable {
     self.notificationLeadSeconds = notificationLeadSeconds
     self.snoozeMinutes = snoozeMinutes
     self.startAtLogin = startAtLogin
+    self.avoidBreaksDuringMediaUse = avoidBreaksDuringMediaUse
+  }
+
+  public init(from decoder: Decoder) throws {
+    let defaults = AppSettingsSnapshot()
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? defaults.isEnabled
+    selectedDeck = try container.decodeIfPresent(String.self, forKey: .selectedDeck) ?? defaults.selectedDeck
+    breakIntervalMinutes =
+      try container.decodeIfPresent(Int.self, forKey: .breakIntervalMinutes) ?? defaults.breakIntervalMinutes
+    cardsPerBreak = try container.decodeIfPresent(Int.self, forKey: .cardsPerBreak) ?? defaults.cardsPerBreak
+    maxBreakDurationSeconds =
+      try container.decodeIfPresent(Int.self, forKey: .maxBreakDurationSeconds) ?? defaults.maxBreakDurationSeconds
+    fallbackMode = try container.decodeIfPresent(FallbackMode.self, forKey: .fallbackMode) ?? defaults.fallbackMode
+    idleResetMinutes =
+      try container.decodeIfPresent(Int.self, forKey: .idleResetMinutes) ?? defaults.idleResetMinutes
+    notificationLeadSeconds =
+      try container.decodeIfPresent(Int.self, forKey: .notificationLeadSeconds) ?? defaults.notificationLeadSeconds
+    snoozeMinutes = try container.decodeIfPresent(Int.self, forKey: .snoozeMinutes) ?? defaults.snoozeMinutes
+    startAtLogin = try container.decodeIfPresent(Bool.self, forKey: .startAtLogin) ?? defaults.startAtLogin
+    avoidBreaksDuringMediaUse =
+      try container.decodeIfPresent(Bool.self, forKey: .avoidBreaksDuringMediaUse) ?? defaults.avoidBreaksDuringMediaUse
   }
 
   public var clampedCardsPerBreak: Int {

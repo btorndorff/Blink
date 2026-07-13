@@ -55,11 +55,13 @@ The run script forwards these variables through `open --env`:
 - `BLINK_DISABLE_BREAK_WINDOWS=1`: keep break overlays from appearing.
 - `BLINK_DISABLE_NOTIFICATIONS=1`: suppress user notifications.
 - `BLINK_BREAK_INTERVAL_MINUTES`, `BLINK_CARDS_PER_BREAK`, `BLINK_MAX_BREAK_SECONDS`, `BLINK_NOTIFICATION_LEAD_SECONDS`: deterministic scheduling settings for tests.
+- `BLINK_AVOID_MEDIA_USE=0`: disable camera/mic active-call deferral for deterministic UI tests.
 
 ## App QA
 
 - Prefer the stub server for agent-run smoke checks: `./script/smoke_app.sh`.
 - For real Anki behavior, Anki must be open with AnkiConnect installed and listening on `127.0.0.1:8765`.
+- Blink must not schedule card breaks until Anki is running, AnkiConnect responds with API version 6+, and a deck is selected.
 - Accessibility identifiers use the `blink.<surface>.<control>` pattern. Add them to any new user-facing controls.
 - Do not let automated checks trigger all-display break overlays unless the test explicitly needs that behavior.
 - When checking card review behavior manually, verify Anki scheduling through AnkiConnect rather than reading Anki's database directly.

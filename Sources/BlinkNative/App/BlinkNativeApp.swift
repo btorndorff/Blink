@@ -10,7 +10,7 @@ struct BlinkNativeApp: App {
       DashboardView()
         .environmentObject(model)
     }
-    .defaultSize(width: 420, height: 280)
+    .defaultSize(width: 520, height: 440)
 
     MenuBarExtra("Blink", systemImage: model.menuBarSystemImage) {
       MenuBarView()

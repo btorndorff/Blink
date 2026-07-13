@@ -39,6 +39,7 @@ struct AppEnvironment {
       isTestMode || environment["BLINK_ENABLED"] != nil || environment["BLINK_TEST_DECK"] != nil
       || environment["BLINK_BREAK_INTERVAL_MINUTES"] != nil || environment["BLINK_CARDS_PER_BREAK"] != nil
       || environment["BLINK_MAX_BREAK_SECONDS"] != nil || environment["BLINK_NOTIFICATION_LEAD_SECONDS"] != nil
+      || environment["BLINK_AVOID_MEDIA_USE"] != nil
 
     guard hasOverrides else { return nil }
 
@@ -60,6 +61,9 @@ struct AppEnvironment {
     }
     if let leadSeconds = environment.nonNegativeInt("BLINK_NOTIFICATION_LEAD_SECONDS") {
       settings.notificationLeadSeconds = leadSeconds
+    }
+    if let avoidMediaUse = environment.optionalBool("BLINK_AVOID_MEDIA_USE") {
+      settings.avoidBreaksDuringMediaUse = avoidMediaUse
     }
     return settings
   }

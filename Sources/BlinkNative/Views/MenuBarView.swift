@@ -15,6 +15,10 @@ struct MenuBarView: View {
         Label("\(bundle.cards.count) cards ready", systemImage: "checkmark.circle")
       }
 
+      if model.settingsStore.settings.avoidBreaksDuringMediaUse, model.mediaActivity.isActive {
+        Label(model.mediaActivity.statusText, systemImage: "video.badge.checkmark")
+      }
+
       Divider()
 
       Button("Start Break Now") {
@@ -22,6 +26,7 @@ struct MenuBarView: View {
       }
       .keyboardShortcut("b")
       .accessibilityIdentifier("blink.menu.startBreak")
+      .disabled(!model.isReadyForCardBreaks)
 
       Button(isPaused ? "Resume" : "Pause") {
         model.pauseOrResume()
@@ -38,6 +43,13 @@ struct MenuBarView: View {
         model.openAnki()
       }
       .accessibilityIdentifier("blink.menu.openAnki")
+
+      if model.isAnkiRunning, !model.isAnkiConnectAvailable {
+        Button("Install AnkiConnect") {
+          model.installAnkiConnect()
+        }
+        .accessibilityIdentifier("blink.menu.installAnkiConnect")
+      }
 
       Divider()
 

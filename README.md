@@ -8,7 +8,12 @@ It connects to Anki through AnkiConnect, pulls cards from a selected deck, shows
 
 - macOS 13 or newer
 - Swift 6-compatible command-line tools
-- Anki with the AnkiConnect add-on installed and running
+- [Anki](https://apps.ankiweb.net) installed and open
+- [AnkiConnect](https://ankiweb.net/shared/info/2055492159) installed in Anki
+
+Blink checks both requirements before scheduling card breaks. If Anki is closed, Blink can launch it. If AnkiConnect is unavailable, Blink copies add-on code `2055492159` and opens its AnkiWeb page.
+
+Blink can also avoid interruptions during calls. The General settings tab includes a Meeting Detection option that defers breaks while the camera or microphone is active.
 
 ## Run
 

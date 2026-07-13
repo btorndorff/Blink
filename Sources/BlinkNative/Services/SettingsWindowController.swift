@@ -18,14 +18,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     )
 
     let window = NSWindow(
-      contentRect: NSRect(x: 0, y: 0, width: 560, height: 430),
-      styleMask: [.titled, .closable, .miniaturizable],
+      contentRect: NSRect(x: 0, y: 0, width: 640, height: 600),
+      styleMask: [.titled, .closable, .miniaturizable, .resizable],
       backing: .buffered,
       defer: false
     )
     window.title = "Blink Settings"
     window.contentView = hostingView
     window.delegate = self
+    window.minSize = NSSize(width: 560, height: 460)
     window.center()
     window.isReleasedWhenClosed = false
     window.makeKeyAndOrderFront(nil)

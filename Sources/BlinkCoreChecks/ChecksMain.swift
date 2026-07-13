@@ -175,6 +175,30 @@ struct BlinkCoreChecks {
       failures += 1
     }
 
+    await run("Settings migration defaults") {
+      let oldSettingsData = """
+        {
+          "isEnabled": true,
+          "selectedDeck": "Vietnamese",
+          "breakIntervalMinutes": 25,
+          "cardsPerBreak": 4,
+          "maxBreakDurationSeconds": 150,
+          "fallbackMode": "eye-rest",
+          "idleResetMinutes": 5,
+          "notificationLeadSeconds": 20,
+          "snoozeMinutes": 3,
+          "startAtLogin": false
+        }
+        """.data(using: .utf8)!
+
+      let decoded = try JSONDecoder().decode(AppSettingsSnapshot.self, from: oldSettingsData)
+      try expect(decoded.selectedDeck == "Vietnamese", "Selected deck was not preserved")
+      try expect(decoded.breakIntervalMinutes == 25, "Break interval was not preserved")
+      try expect(decoded.avoidBreaksDuringMediaUse, "Media-use guard should default on")
+    } failed: {
+      failures += 1
+    }
+
     await run("Scheduler transitions") {
       try await MainActor.run {
         let scheduler = BreakScheduler()
